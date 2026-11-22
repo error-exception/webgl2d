@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>webgl2d · bench</title>
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #111; }
+        #canvas { display: block; width: 100vw; height: 100vh; }
+        #hud {
+            position: fixed; left: 12px; top: 12px; margin: 0;
+            font: 12px/1.6 ui-monospace, monospace; color: #d8e0ff; white-space: pre;
+            background: rgba(0, 0, 0, .55); padding: 8px 10px; border-radius: 6px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<pre id="hud">bench starting…</pre>
+<script type="module" src="./src/bench.ts"></script>
+</body>
+</html>

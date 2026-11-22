@@ -1,0 +1,36 @@
+{
+  "name": "webgl2d",
+  "version": "0.0.1",
+  "description": "A browser-only WebGL2 2D renderer and retained-mode UI kit",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "main": "./dist/webgl2d.js",
+  "module": "./dist/webgl2d.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/webgl2d.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prepare": "npm run build",
+    "publint": "publint"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "publint": "^0.3.0",
+    "typescript": "~6.0.0",
+    "vite": "^8.0.3"
+  }
+}
