@@ -19,4 +19,22 @@ export default defineConfig({
             external: [],          // 零依赖：全部打进来
         },
     },
+    server: {
+        hmr: false,
+        proxy: {
+            '/api': {
+            target: 'http://localhost:8080',
+            changeOrigin: true
+        },
+        "/fonts": {
+            target: 'http://localhost:8080',
+            changeOrigin: true
+        },
+        "/ws": {
+            target: 'ws://localhost:8080',
+            ws: true,
+            changeOrigin: true
+        }
+    }
+  }
 })

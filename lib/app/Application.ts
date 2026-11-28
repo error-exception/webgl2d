@@ -27,8 +27,13 @@ export class Application {
 
     public static renderer: Nullable<WebGLRenderer> = null
     public static webgl: Nullable<WebGL2RenderingContext> = null
-    public static onLoaded: SingleEvent<void> = new SingleEvent()
-    public static onDispose: SingleEvent<void> = new SingleEvent()
+    public static onLoaded: SingleEvent<void>
+    public static onDispose: SingleEvent<void>
+
+    static {
+        this.onLoaded = new SingleEvent()
+        this.onDispose = new SingleEvent()
+    }
 
     public static get screenManager() {
         if (!this._screenManager) throw new Error("ScreenManager is null")

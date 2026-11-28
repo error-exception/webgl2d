@@ -94,12 +94,12 @@ export class Binds {
 
     // TODO: use texture unit to bind texture, to support multi-texture and batch rendering
     public static bindTexture(texture: Texture, unit: number = 0) {
-        const textureUnits = this.textureUnits
-        if (textureUnits[unit] !== texture) {
-            texture.bind(unit)
-            textureUnits[unit] = texture
-            this.currentBoundedTextureMap.set(texture, unit)
-        }
+        // 纹理上传（setTextureImage / setTextureVideo）会直接绑定并解绑 unit，
+        // 这里的缓存在那种情况下无法感知，会跳过绑定导致采到空纹理。
+        // 一次 bindTexture 的开销很小，直接无条件绑定，保证采样源一定正确。
+        texture.bind(unit)
+        this.textureUnits[unit] = texture
+        this.currentBoundedTextureMap.set(texture, unit)
     }
 
     public static unbindTexture(texture: Texture) {
