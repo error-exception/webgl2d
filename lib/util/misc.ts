@@ -7,3 +7,7 @@ export function almostEquals(a: number, b: number) {
 }
 
 export const hasFlag = (source: number, flag: number): boolean => (source & flag) === flag
+
+export function currentMilliseconds() {
+    return Date.now()
+}

@@ -221,8 +221,7 @@ class Text {
         public autoWrap: boolean,
         public viewSize: vec2,
         public textAlignment: TextAlign,
-    ) {
-    }
+    ) {}
 
     /**
      * update text char size
@@ -278,7 +277,8 @@ class Text {
         const textCharList = this.textCharList;
         const letterSpacing = this.letterSpacing;
         const lineHeight = this.lineHeight;
-        const maxLines = this.maxLines;
+        const maxLines = this.maxLines;
+
         const textAlignment = this.textAlignment;
 
         let line = 0, offsetY = 0

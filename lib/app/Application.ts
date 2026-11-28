@@ -15,6 +15,7 @@ import { WebGLRenderer } from "../render/WebGLRenderer"
 import type { vec2 } from "../render/graphic/matrix/types"
 import { RootView } from "../view/RootView"
 import { loadAsciiTextAtlas } from "../render/graphic/texture/TextAtlas"
+import { SingleEvent } from "../util/event";
 
 export class Application {
 
@@ -26,6 +27,8 @@ export class Application {
 
     public static renderer: Nullable<WebGLRenderer> = null
     public static webgl: Nullable<WebGL2RenderingContext> = null
+    public static onLoaded: SingleEvent<void> = new SingleEvent()
+    public static onDispose: SingleEvent<void> = new SingleEvent()
 
     public static get screenManager() {
         if (!this._screenManager) throw new Error("ScreenManager is null")
@@ -80,6 +83,7 @@ export class Application {
         const integrator = MouseEventIntegrator.getInstance()
         integrator.setRootView(this.rootView)
         integrator.initialize()
+        this.onLoaded.invoke()
     }
 
     private static setupMouseEvent() {
@@ -190,6 +194,11 @@ export class Application {
         Buffers.dispose()
         TextureStore.dispose()
         Textures.dispose()
+
+        this.onLoaded.removeAll()
+        this.onDispose.invoke()
+        this.onDispose.removeAll()
+
         // this.resetMemory()
         // Vec2H.reset()
         // Mat3H.reset()
