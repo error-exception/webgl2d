@@ -1,4 +1,4 @@
-import { anchor, Application, ColorView, SizeMode, VideoView, ViewGroup } from "../lib";
+import { anchor, Application, ColorView, SizeMode, VideoView, ViewGroup } from "../dist/webgl2d";
 
 /**
  * 通过 dev server 的 `/api` 代理取流：用相对路径保证与页面同源，
