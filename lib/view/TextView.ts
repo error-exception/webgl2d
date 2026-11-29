@@ -1,6 +1,6 @@
 import { Invalidation } from "../drawable/Invalidation";
 import { LayoutMember } from "../layout/LayoutValue";
-import type { TextureAtlas, TextureRegin } from "../render/graphic/texture/TextureAtlas";
+import type { TextureAtlas, TextureRegion } from "../render/graphic/texture/TextureAtlas";
 import { TextureStore } from "../render/graphic/texture/TextureStore";
 import type { Nullable } from "../type";
 import { Arrays } from "../util/Arrays";
@@ -15,6 +15,15 @@ export type FontStyle = "normal" | "italic" | "bold" | "light";
 export class TextView extends View {
 
     private _textAlignment: TextAlign = "left";
+    private _textSize = 16;
+    private _text = "";
+    private _letterSpacing = 0;
+    private _lineHeight = 1.2;
+    private _fontStyle: FontStyle = "normal";
+    private _maxLines = Number.MAX_SAFE_INTEGER;
+    private _autoWrap = false;
+    private _useTextViewHeight = false;
+
     public set textAlignment(value: TextAlign) {
         if (this._textAlignment !== value) {
             this._textAlignment = value;
@@ -25,7 +34,6 @@ export class TextView extends View {
         return this._textAlignment;
     }
 
-    private _textSize = 16;
     public set textSize(value: number) {
         if (this._textSize !== value) {
             this._textSize = value;
@@ -36,7 +44,6 @@ export class TextView extends View {
         return this._textSize;
     }
 
-    private _text = "";
     public set text(value: string) {
         if (this._text !== value) {
             this._text = value;
@@ -46,7 +53,6 @@ export class TextView extends View {
     public get text(): string {
         return this._text;
     }
-    private _letterSpacing = 0;
     public set letterSpacing(value: number) {
         if (this._letterSpacing !== value) {
             this._letterSpacing = value;
@@ -57,7 +63,6 @@ export class TextView extends View {
         return this._letterSpacing;
     }
 
-    private _lineHeight = 1.2;
     public set lineHeight(value: number) {
         if (this._lineHeight !== value) {
             this._lineHeight = value;
@@ -68,7 +73,6 @@ export class TextView extends View {
         return this._lineHeight;
     }
 
-    private _fontStyle: FontStyle = "normal";
     public set fontStyle(value: FontStyle) {
         if (this._fontStyle !== value) {
             this._fontStyle = value;
@@ -79,7 +83,6 @@ export class TextView extends View {
         return this._fontStyle;
     }
 
-    private _maxLines = Number.MAX_SAFE_INTEGER;
     public set maxLines(value: number) {
         if (value === -1) {
             value = Number.MAX_SAFE_INTEGER;
@@ -93,7 +96,6 @@ export class TextView extends View {
         return this._maxLines;
     }
 
-    private _autoWrap = false;
     public set autoWrap(value: boolean) {
         if (this._autoWrap !== value) {
             this._autoWrap = value;
@@ -104,7 +106,6 @@ export class TextView extends View {
         return this._autoWrap;
     }
 
-    private _useTextViewHeight = false;
     public set useTextViewHeight(value: boolean) {
         if (this._useTextViewHeight !== value) {
             this._useTextViewHeight = value;
@@ -244,8 +245,8 @@ class Text {
         for (let i = 0; i < length; i++) {
             char = text.charAt(i);
             // 图集只覆盖 ASCII：缺字形时退化成空格，避免整段文字渲染直接抛异常
-            const regin = textTextureAtlas.findRegin(`char-${char.charCodeAt(0).toString(16)}`)
-                ?? textTextureAtlas.findRegin('char-20')
+            const regin = textTextureAtlas.find(`char-${char.charCodeAt(0).toString(16)}`)
+                ?? textTextureAtlas.find('char-20')
             if (regin == null) continue;
             let textChar: TextChar;
 
@@ -398,6 +399,6 @@ class TextChar {
     public line = 0 // start from zero
     public position = 0 // start from zero
     public char: string = ''
-    constructor(public regin: TextureRegin) { }
+    constructor(public regin: TextureRegion) { }
 
 }

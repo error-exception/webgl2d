@@ -1,6 +1,5 @@
 
 import { genTexture } from "../../GenTexture";
-import { WebGLRenderer } from "../../WebGLRenderer";
 import { Texture } from "../core/Texture";
 import { vector2 } from "../matrix/vec2";
 
@@ -10,11 +9,6 @@ import { vector2 } from "../matrix/vec2";
  */
 export class Textures {
 
-    /**
-     * @deprecated 1x1 白图。内部绘制已改用 {@link Textures.Solid}（WhiteRound 的中央区域），
-     * 因为按纹理合批时它会和圆角矩形切成两段。仅保留给外部兼容使用。
-     */
-    public static WhitePixel: Texture
     public static WhiteRound: Texture
 
     /**
@@ -34,12 +28,12 @@ export class Textures {
      */
     public static readonly SOLID_UV = { x: 0.3, y: 0.3, width: 0.4, height: 0.4 }
 
-    public static init(renderer: WebGLRenderer) {
-        this.WhitePixel = new Texture(renderer.gl)
+    public static init() {
+        // this.WhitePixel = TextureStore.create()
         // 白色必须是 255；写成 1 会被当成 1/255，整屏几乎全黑
-        this.WhitePixel.texImage2DPixels(new Uint8Array([255, 255, 255, 255]), 1, 1)
+        // this.WhitePixel.texImage2DPixels(new Uint8Array([255, 255, 255, 255]), 1, 1)
 
-        this.WhiteRound = genTexture(renderer.gl, vector2.fromValues(1024, 1024), (context) => {
+        this.WhiteRound = genTexture(vector2.fromValues(1024, 1024), (context) => {
             context.clearRect(0, 0, 1024, 1024)
             context.fillStyle = "white"
             context.roundRect(0, 0, 1024, 1024, 512)
@@ -50,7 +44,6 @@ export class Textures {
     }
 
     public static dispose() {
-        this.WhitePixel.dispose()
-        this.WhiteRound.dispose()
+        // this.WhiteRound.dispose()
     }
 }

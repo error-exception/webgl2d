@@ -1,7 +1,8 @@
+import type { Nullable, int } from "../../type";
 import { Binds } from "../Binds";
-import { type Color4 } from "../Color";
 import { Blend } from "../Blend";
-import { BasicVertexBuffer } from "../graphic/buffer/BasicVertexBuffer";
+import { type Color4 } from "../Color";
+import type { Disposable } from "../graphic/core/Disposable";
 import { IndexBuffer } from "../graphic/core/IndexBuffer";
 import { Texture } from "../graphic/core/Texture";
 import { VertexBuffer } from "../graphic/core/VertexBuffer";
@@ -11,11 +12,10 @@ import { vector2 } from "../graphic/matrix/vec2";
 import type { ShaderWrapper } from "../graphic/shader/ShaderWrapper";
 import { quad, type Quad4 } from "../graphic/shape/Quad";
 import { type Triangle3 } from "../graphic/shape/Triangle";
-import { TextureRegin } from "../graphic/texture/TextureAtlas";
+import { TextureRegion } from "../graphic/texture/TextureAtlas";
 import { Textures } from "../graphic/texture/Textures";
 import { UniformCache } from "../graphic/uniform/UniformCache";
 import { IndexDataBuffer } from "../memory/IndexDataBuffer";
-import type { Nullable, int } from "../../type";
 import type { WebGLRenderer } from "../WebGLRenderer";
 import { CommandOp, PrimitiveType } from "./Command";
 import { CommandBuffer } from "./CommandBuffer";
@@ -34,7 +34,7 @@ import { VertexStream } from "./VertexStream";
  * 顶点数据始终写进同一张 VBO：不同布局各占一段连续区域，
  * 绘制时把区域的字节基址作为属性指针偏移传给 VAO，因此索引可以从 0 编号。
  */
-export class Canvas {
+export class Canvas implements Disposable {
 
     private stateStack: DrawState[] = []
     /** 保存过的状态对象池，避免每帧 save/restore 反复分配 */
@@ -98,9 +98,9 @@ export class Canvas {
      * @deprecated 顶点缓冲由 `Canvas` 统一管理，绘制方法不再读取该状态。
      * 保留是为了兼容旧调用方，不产生任何效果。
      */
-    public useVertexBuffer(buffer: BasicVertexBuffer) {
-        this.currentState.vertexBuffer = buffer
-    }
+    // public useVertexBuffer(buffer: BasicVertexBuffer) {
+    //     this.currentState.vertexBuffer = buffer
+    // }
 
     /**
      * 保存当前绘制状态。
@@ -160,9 +160,9 @@ export class Canvas {
         return this.currentState.shader
     }
 
-    public getCurrentVertexBuffer() {
-        return this.currentState.vertexBuffer
-    }
+    // public getCurrentVertexBuffer() {
+    //     return this.currentState.vertexBuffer
+    // }
 
     public setGlobalAlpha(a: number) {
         this.currentState.globalAlpha *= a
@@ -229,7 +229,7 @@ export class Canvas {
         shader.addAction.addVertex(this, a, b, c, d)
     }
 
-    public drawTextureAtlas(textureRegin: TextureRegin, x: number, y: number, width: number, height: number) {
+    public drawTextureAtlas(textureRegin: TextureRegion, x: number, y: number, width: number, height: number) {
         const { texTopLeft, texBottomRight } = textureRegin
         this.drawTexturePart(
             textureRegin.texture,
@@ -464,6 +464,9 @@ export class Canvas {
         if (totalFloats === 0) return
 
         this.ensureVertexCapacity(totalFloats * 4)
+        // orphan：丢弃上一帧的存储，避免 bufferSubData 与上一帧仍在读的 draw 同步等待
+        // （驱动会因此插入一次 GPU stall，偶发错过 vsync 就表现为画面闪回上一帧）
+        this.vertexBuffer.reserve(this.vertexCapacityBytes)
 
         for (let i = 0; i < streamCount; i++) {
             const stream = streamList[i]
@@ -514,6 +517,8 @@ export class Canvas {
 
         this.indexBuffer.bind()
         this.ensureIndexCapacity(totalIndices * 4)
+        // 同顶点缓冲：先 orphan 再写，避免和上一帧的 drawElements 抢同一块显存
+        this.indexBuffer.reserve(this.indexCapacityBytes)
         this.indexBuffer.bufferSubData(0, this.indexDataBuffer.view())
     }
 
@@ -574,5 +579,10 @@ export class Canvas {
 
             command.shader.unbind()
         }
+    }
+
+    public dispose(): void {
+        this.indexBuffer.dispose()
+        this.vertexBuffer.dispose()
     }
 }

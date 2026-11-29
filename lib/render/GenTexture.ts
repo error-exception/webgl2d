@@ -1,4 +1,4 @@
-import { Texture } from "./graphic/core/Texture";
+import { TextureStore } from "./graphic";
 import type { vec2 } from "./graphic/matrix/types";
 
 const canvas = new OffscreenCanvas(480, 480)
@@ -14,7 +14,7 @@ interface TextureOP {
  * @param size
  * @param draw
  */
-export function genTexture(gl: WebGL2RenderingContext, size: vec2, draw: (context: OffscreenCanvasRenderingContext2D, op: TextureOP) => void) {
+export function genTexture(size: vec2, draw: (context: OffscreenCanvasRenderingContext2D, op: TextureOP) => void) {
 
     function resize(size: vec2) {
         canvas.width = size[0]
@@ -23,7 +23,7 @@ export function genTexture(gl: WebGL2RenderingContext, size: vec2, draw: (contex
     resize(size)
     const op: TextureOP = { resize }
     draw(context, op)
-    return new Texture(gl, canvas)
+    return TextureStore.create(canvas)
 }
 
 export function drawCanvas(size: vec2, draw: (context: OffscreenCanvasRenderingContext2D, op: TextureOP) => void) {

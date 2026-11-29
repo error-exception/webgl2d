@@ -1,6 +1,6 @@
 import { type Bindable } from "./Bindable";
 import { type Disposable } from "./Disposable";
-import { byteCount, VertexAttribLayout } from "./VertexBufferLayout";
+import { byteCount, VertexAttribLayout } from "./VertexAttribLayout";
 
 export class VertexArray implements Bindable, Disposable {
 

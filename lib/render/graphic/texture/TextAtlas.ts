@@ -1,9 +1,9 @@
 
 import { type TextureAtlasKey, TextureStore } from "./TextureStore";
-import { toTexReginString } from "./TextureAtlas";
 import { vector2 } from "../matrix/vec2";
 import { drawCanvas } from "../../GenTexture";
 import type { Nullable } from "../../../type";
+import { type TextureAtlasInfo } from './TextureAtlas';
 
 const fontFamily = 'monospace'
 const fontSize = '36px'
@@ -51,12 +51,12 @@ async function generateAsciiTextAtlases(): Promise<void> {
  */
 async function generateTextAtlas(text: string, style: string, fontSize: string, name: TextureAtlasKey) {
     const atlasSize = vector2.fromValues(960, 960)
-    let textAtlasContent = ''
+    const list: TextureAtlasInfo = []
+
     const textImage = drawCanvas(atlasSize, (context, _op) => {
-        if (style === '')
-            context.font = `${fontSize} '${fontFamily}'`
-        else
-            context.font = `${style} ${fontSize} '${fontFamily}'`
+        context.font = style === ''
+            ? `${fontSize} '${fontFamily}'`
+            :  `${style} ${fontSize} '${fontFamily}'`
         context.fillStyle = '#fff'
         context.textBaseline = 'bottom'
         context.textAlign = 'left'
@@ -76,14 +76,16 @@ async function generateTextAtlas(text: string, style: string, fontSize: string, 
                 x = 0
                 y += maxLineHeight
             }
-            textAtlasContent += toTexReginString({
+
+            list.push({
                 name: `char-${char.charCodeAt(0).toString(16)}`,
-                x, y, width,
-                height: maxLineHeight
+                x, y, width, height: maxLineHeight
             })
+
             context.fillText(char, x, y + lineMetrics.fontBoundingBoxAscent)
             x += width
         }
     })
-    await TextureStore.addTextureAtlas(name, textAtlasContent, textImage, false)
+
+    TextureStore.addTextureAtlas(name, JSON.stringify(list), textImage)
 }

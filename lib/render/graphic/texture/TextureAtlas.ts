@@ -1,95 +1,92 @@
 
-import type { Nullable } from "../../../type";
+import type { float, Nullable } from "../../../type";
 import type { Disposable } from "../core/Disposable";
 import { Texture, type TextureSource } from "../core/Texture";
 import { vector2 } from "../matrix/vec2";
+import { TextureStore } from "./TextureStore";
+
+export interface TextureRegionInfo {
+    name: string
+    x: float
+    y: float
+    width: float
+    height: float
+}
+
+export type TextureAtlasInfo = TextureRegionInfo[]
 
 export class TextureAtlas implements Disposable {
 
     public readonly texture: Texture
-    public readonly textureReginList: TextureRegin[] = []
+    private readonly textureRegionMap: Map<string, TextureRegion> = new Map()
 
-    constructor(gl: WebGL2RenderingContext, image: TextureSource) {
-        this.texture = new Texture(gl, image)
+    public static create(textureAtlasText: string, source: TextureSource) {
+
+        const textureAtlasInfo = JSON.parse(textureAtlasText) as TextureAtlasInfo
+        const atlas = new TextureAtlas(source)
+
+        for (const info of textureAtlasInfo) {
+            const region = TextureRegion.create(atlas, info)
+            atlas.add(region)
+        }
+
+        return atlas
     }
 
-    public addRegin(regin: TextureRegin) {
-        this.textureReginList.push(regin)
-        regin.parent = this
+    constructor(image: TextureSource) {
+        this.texture = TextureStore.create(image)
+    }
+
+    public add(region: TextureRegion) {
+        this.textureRegionMap.set(region.name, region)
     }
 
     /** 查找字符区域；不存在时返回 null，供"字形缺失就退化"的调用方使用。 */
-    public findRegin<T = string>(name: T): Nullable<TextureRegin> {
-        const list = this.textureReginList
-        for (let i = 0; i < list.length; i++) {
-            if (name === list[i].name) {
-                return list[i]
-            }
-        }
-        return null
+    public find<T extends string = string>(name: T): Nullable<TextureRegion> {
+        const region = this.textureRegionMap.get(name)
+
+        return region ? region : null
     }
 
-    public getRegin<T = string>(name: T): TextureRegin {
-        const regin = this.findRegin(name)
-        if (!regin) {
-            throw new Error(`no regin found name=${name}`)
-        }
-        return regin
+    public get<T extends string = string>(name: T): TextureRegion {
+        const region = this.find(name)
+        if (!region) throw new Error(`no regin found name=${name}`)
+        return region
     }
 
-    dispose() {
-        this.textureReginList.length = 0
+    public dispose() {
+        this.textureRegionMap.clear()
         this.texture.dispose()
     }
 
-    initRegin() {
-        const list = this.textureReginList
-        for (let i = 0; i < list.length; i++) {
-            list[i].init()
-        }
-    }
 }
 
-export interface TexRegin {
-    name: string
-    x: number
-    y: number
-    width: number
-    height: number
-}
+export class TextureRegion {
 
-export function toTexReginString(regin: TexRegin) {
-    return `${regin.name}\n`
-        + `  x: ${regin.x}\n`
-        + `  y: ${regin.y}\n`
-        + `  width: ${regin.width}\n`
-        + `  height: ${regin.height}\n`
-}
-
-export class TextureRegin {
-
-    public parent: Nullable<TextureAtlas> = null
     public topLeft = vector2.create()
     public size = vector2.create()
     public bottomRight = vector2.create()
     public texTopLeft = vector2.create()
     public texBottomRight = vector2.create()
 
-    constructor(public name: string) { }
+    constructor(public name: string, public parent: TextureAtlas) {}
 
-    public init() {
-        const { imageWidth, imageHeight } = this.texture
+    public get texture() { return this.parent.texture }
+
+    public static create(atlas: TextureAtlas, info: TextureRegionInfo) {
+
+        const { imageWidth, imageHeight } = atlas.texture
         const scale = vector2.fromValues(1 / imageWidth, 1 / imageHeight)
-        vector2.add(this.bottomRight, this.topLeft, this.size)
-        // this.bottomRight = this.topLeft.add(this.size)
-        // this.texTopLeft = this.topLeft.mul(scale)
-        vector2.multiply(this.texTopLeft, this.topLeft, scale)
-        vector2.multiply(this.texBottomRight, this.bottomRight, scale)
-        // this.texBottomRight = this.bottomRight.mul(scale)
-    }
 
-    public get texture() {
-        return this.parent!.texture
-    }
+        const region = new TextureRegion(info.name, atlas)
+        vector2.set(region.topLeft, info.x, info.y)
+        vector2.set(region.size, info.width, info.height)
 
+        vector2.add(region.bottomRight, region.topLeft, region.size)
+        vector2.multiply(region.texTopLeft, region.topLeft, scale)
+        vector2.multiply(region.texBottomRight, region.bottomRight, scale)
+
+        return region
+
+    }
 }

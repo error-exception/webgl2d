@@ -3,7 +3,6 @@ import { almostEquals } from "../util/misc"
 import { MouseEventIntegrator } from "../event/MouseEventIntegrator"
 import { MOUSE_KEY_LEFT, MOUSE_KEY_NONE, MOUSE_KEY_RIGHT, MouseState } from "../event/MouseState"
 import type { Nullable } from "../type";
-import { Buffers } from "../render/graphic/buffer/Buffers"
 import { Coordinate2 } from "../render/Coordinate2"
 import { PerformanceStatistics } from "../render/PerformanceStatistics"
 import { Shaders } from "../render/graphic/shader/Shaders"
@@ -25,10 +24,12 @@ export class Application {
     private static _rootView: Nullable<RootView> = null
     private static _canvas: Nullable<HTMLCanvasElement> = null
 
-    public static renderer: Nullable<WebGLRenderer> = null
+    public static _renderer: Nullable<WebGLRenderer> = null
     public static webgl: Nullable<WebGL2RenderingContext> = null
     public static onLoaded: SingleEvent<void>
     public static onDispose: SingleEvent<void>
+
+    private static resizeObserver: ResizeObserver
 
     static {
         this.onLoaded = new SingleEvent()
@@ -50,6 +51,11 @@ export class Application {
         return this._canvas;
     }
 
+    public static get renderer() {
+        if (!this._renderer) throw new Error("WebGLRenderer")
+        return this._renderer
+    }
+
     public static async init(canvas: HTMLCanvasElement) {
         this._canvas = canvas
         const gl = this.canvas.getContext('webgl2', {
@@ -59,6 +65,9 @@ export class Application {
         })
 
         if (!gl) throw new Error("setup webgl2 context failed!")
+
+        this.resizeObserver = new ResizeObserver(() => this.resizeCanvas())
+        this.resizeObserver.observe(canvas)
 
         window.addEventListener('resize', () => this.resizeCanvas())
         this.webgl = gl
@@ -70,15 +79,16 @@ export class Application {
 
         const renderer = new WebGLRenderer(gl)
         Shaders.init(renderer)
-        Buffers.init(renderer)
-        Textures.init(renderer)
+        // Buffers.init(renderer)
         TextureStore.init(renderer)
+        Textures.init()
+
 
         // 文字依赖 ASCII 图集，初始化时一次性生成，避免首帧绘制缺字形
         await loadAsciiTextAtlas()
 
         this._rootView = renderer.root   // 必须复用 renderer 的根视图，否则 Application 和 renderer 各持一棵树
-        this.renderer = renderer
+        this._renderer = renderer
         this._screenManager = new ScreenManager(this.rootView)
 
         renderer.updateViewport()
@@ -190,13 +200,14 @@ export class Application {
 
     public static dispose() {
         const canvas = this.canvas
+        this.resizeObserver.unobserve(this.canvas)
+        this.resizeObserver.disconnect()
 
         canvas.removeEventListener('mousedown', this.mouseListener.mousedown)
         canvas.removeEventListener('mousemove', this.mouseListener.mousemove)
         canvas.removeEventListener('mouseup', this.mouseListener.mouseup)
         this.renderer?.dispose()
         Shaders.dispose()
-        Buffers.dispose()
         TextureStore.dispose()
         Textures.dispose()
 

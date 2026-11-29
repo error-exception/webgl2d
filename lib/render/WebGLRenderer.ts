@@ -116,11 +116,13 @@ export class WebGLRenderer implements Disposable {
 
 
     public dispose() {
-        Binds.dispose()
+
         this.onDispose?.()
         this.onDispose = null
         // dispose root view
         this.root.dispose()
+        Binds.dispose()
+        this.canvas?.dispose()
     }
 
 }

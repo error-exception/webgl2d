@@ -16,11 +16,6 @@ interface VideoRectangle {
     height: number
 }
 
-/** 部分 TS lib 里还没有 `requestVideoFrameCallback`，这里单独收窄一下类型 */
-// type VideoWithFrameCallback = HTMLVideoElement & {
-//     requestVideoFrameCallback?: (callback: () => void) => number
-// }
-
 export class VideoView extends View {
 
     private texture: Nullable<Texture> = null
@@ -31,26 +26,60 @@ export class VideoView extends View {
     /** 视频分辨率（元数据可能晚于首次布局到达，变化时需要重算显示区域） */
     private lastVideoWidth = 0
     private lastVideoHeight = 0
-    private lastVideoTime = NaN
 
-    // /** 是否收到过尚未上传的新视频帧 */
-    // private videoFrameUpdated = true
-    // /** 浏览器是否支持逐帧回调；不支持时退回“每次更新都上传” */
-    // private usesFrameCallback = false
+    /** 是否由本视图把 video 临时离屏挂到 DOM 上；释放时需要摘掉 */
+    private appendedToDom = false
 
     public set video(video: HTMLVideoElement) {
+        if (this._video === video) {
+            this.invalidate(Invalidation.Draw, InvalidationSource.Self)
+            return
+        }
+
+        this.detachVideoFromDom()
+
         this._video = video
         this.lastVideoWidth = 0
         this.lastVideoHeight = 0
-        this.lastVideoTime = NaN
-        // this.videoFrameUpdated = true
         this.videoObjectFitMember.invalidate()
-        // this.bindVideoFrameCallback(video)
+
+        this.attachVideoToDomIfNeeded(video)
+
         this.invalidate(Invalidation.Draw, InvalidationSource.Self)
     }
 
     public get video(): Nullable<HTMLVideoElement> {
         return this._video
+    }
+
+    /**
+     * 把一个未挂到 DOM 的 video 离屏挂上去，让浏览器对它做正常合成：
+     * 合成管线会按真实帧率提交帧，`texImage2D(video)` 采样到的是“当前已合成帧”，
+     * 而不是解码缓冲区里超前的那几帧——否则会偶发画到未来帧再跳回，表现成跳帧/抽搐。
+     *
+     * 只接管由本视图挂载的情况：宿主已经自己挂到 DOM 的（`isConnected`）不重复处理。
+     */
+    private attachVideoToDomIfNeeded(video: HTMLVideoElement) {
+        if (video.isConnected) return
+        const root = document.body ?? document.documentElement
+        if (!root) return
+
+        video.style.position = 'fixed'
+        video.style.top = '-9999px'
+        video.style.left = '-9999px'
+        video.style.width = '1px'
+        video.style.height = '1px'
+        video.style.pointerEvents = 'none'
+        video.setAttribute('aria-hidden', 'true')
+
+        root.appendChild(video)
+        this.appendedToDom = true
+    }
+
+    private detachVideoFromDom() {
+        if (!this.appendedToDom || this._video === null) return
+        this._video.remove()
+        this.appendedToDom = false
     }
 
     private videoRectangle: VideoRectangle = {
@@ -81,26 +110,6 @@ export class VideoView extends View {
         this.color = color.White
     }
 
-    // /**
-    //  * 用逐帧回调标记“来了新帧”，避免同一视频帧被重复 `texImage2D`。
-    //  * 视频 30fps、显示 60fps 时能省掉一半上传；不支持该 API 的浏览器直接退回逐帧上传。
-    //  */
-    // private bindVideoFrameCallback(video: HTMLVideoElement) {
-    //     const target = video as VideoWithFrameCallback
-    //     const request = target.requestVideoFrameCallback
-    //     if (request === undefined) {
-    //         this.usesFrameCallback = false
-    //         return
-    //     }
-
-    //     this.usesFrameCallback = true
-    //     const onFrame = () => {
-    //         this.videoFrameUpdated = true
-    //         request.call(target, onFrame)
-    //     }
-    //     request.call(target, onFrame)
-    // }
-
     public onUpdate() {
         super.onUpdate()
 
@@ -112,14 +121,11 @@ export class VideoView extends View {
             if (this.texture === null) {
                 this.texture = TextureStore.create()
             }
-            const time = video.currentTime
-            if (time !== this.lastVideoTime) {
-                this.texture.setTextureVideo(video)
-            }
 
-            // if (this.videoFrameUpdated || !this.usesFrameCallback) {
-            //     this.videoFrameUpdated = false
-            // }
+            // 每帧都上传。视频源走的是 texImage2D 快路径，重复上传同一帧没有副作用；
+            // 不用 currentTime 去重（它只是媒体时钟、不是帧序号，用来判断“有没有新帧”会丢帧）。
+            // 避免“画到未来帧”靠的是上面把 video 离屏挂进 DOM，让它按真实帧率合成提交。
+            this.texture.setTextureVideo(video)
         }
 
         const width = video.videoWidth
@@ -223,7 +229,9 @@ export class VideoView extends View {
 
     protected onDispose(): void {
         super.onDispose()
-        this.texture?.dispose()
+        this.detachVideoFromDom()
+        if (this.texture)
+            TextureStore.scheduleDispose(this.texture)
         this.texture = null
     }
 

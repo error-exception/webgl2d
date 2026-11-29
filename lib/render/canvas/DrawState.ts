@@ -1,11 +1,9 @@
-import {ShaderWrapper} from "../graphic/shader/ShaderWrapper";
-import {BasicVertexBuffer} from "../graphic/buffer/BasicVertexBuffer";
-import {color, type Color4} from "../Color";
-import {Blend} from "../Blend";
-import {matrix3} from "../graphic/matrix/mat3";
-import {Shaders} from "../graphic/shader/Shaders";
-import {Buffers} from "../graphic/buffer/Buffers";
+import { Blend } from "../Blend";
+import { color, type Color4 } from "../Color";
+import { matrix3 } from "../graphic/matrix/mat3";
 import type { mat3 } from "../graphic/matrix/types";
+import { Shaders } from "../graphic/shader/Shaders";
+import { ShaderWrapper } from "../graphic/shader/ShaderWrapper";
 
 /**
  * Represents the drawing state of a Canvas, including transformation matrices,
@@ -19,7 +17,7 @@ export class DrawState {
     public blend: Blend = Blend.Normal
     public worldMatrix: mat3 = matrix3.create()
     public shader: ShaderWrapper = Shaders.Default
-    public vertexBuffer: BasicVertexBuffer = Buffers.SingleQuad
+    // public vertexBuffer: BasicVertexBuffer = Buffers.SingleQuad
 
     public copy(): DrawState {
         const state = new DrawState()
@@ -40,7 +38,7 @@ export class DrawState {
         this.blend = other.blend
         matrix3.copy(this.worldMatrix, other.worldMatrix)
         this.shader = other.shader
-        this.vertexBuffer = other.vertexBuffer
+        // this.vertexBuffer = other.vertexBuffer
     }
 
     public reset(): void {
@@ -49,7 +47,7 @@ export class DrawState {
         this.previousAlpha = 1
         this.blend = Blend.Normal
         this.shader = Shaders.Default
-        this.vertexBuffer = Buffers.SingleQuad
+        // this.vertexBuffer = Buffers.SingleQuad
         matrix3.identity(this.worldMatrix)
     }
 

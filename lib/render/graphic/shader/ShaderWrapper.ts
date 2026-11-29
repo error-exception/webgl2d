@@ -6,7 +6,7 @@ import type { Bindable } from "../core/Bindable";
 import type { Disposable } from "../core/Disposable";
 import type { Shader } from "../core/Shader";
 import { VertexArray } from "../core/VertexArray";
-import { VertexAttribLayout } from "../core/VertexBufferLayout";
+import { VertexAttribLayout } from "../core/VertexAttribLayout";
 import type { vec2 } from "../matrix/types";
 import { EmptyUniformWrapper, type UniformWrapper } from "../uniform/UniformWrapper";
 

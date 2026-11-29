@@ -138,6 +138,11 @@ export class Binds {
         this.vertexBuffer.forEach(callback)
         this.indexBuffers.forEach(callback)
 
+        this.textureUnits.length = 0
+        this.shaders.clear()
+        this.vertexArrays.clear()
+        this.vertexBuffer.clear()
+        this.indexBuffers.clear()
 
     }
 

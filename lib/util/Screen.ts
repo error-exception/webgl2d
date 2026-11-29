@@ -21,7 +21,6 @@ export class Screen extends ViewGroup {
 
     public close(layer: ScreenLayer = ScreenLayer.Content) {
         this.screenClosed = true
-        // Application 已改成实例；深层代码通过 current 取全局上下文
         const screenManager = Application.screenManager
         if (screenManager && this === screenManager.current(layer)) {
             screenManager.pop()

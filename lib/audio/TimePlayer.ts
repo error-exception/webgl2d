@@ -28,10 +28,10 @@ export class TimePlayer {
         this.previousTime = this._current
     }
 
-    public seek(milli: number) {
+    public seek(milliseconds: number) {
         this.startTime = currentMilliseconds()
-        this._current = milli
-        this.previousTime = milli
+        this._current = milliseconds
+        this.previousTime = milliseconds
     }
 
     public currentTime() {

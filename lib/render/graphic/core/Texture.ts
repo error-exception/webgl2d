@@ -135,6 +135,29 @@ export class Texture implements Disposable, Bindable {
         gl.bindTexture(gl.TEXTURE_2D, null);
     }
 
+    public setTextureVideoFrame(video: VideoFrame) {
+        const width = video.displayWidth;
+        const height = video.displayHeight;
+        if (width <= 0 || height <= 0) return
+
+        const gl = this.gl;
+        gl.bindTexture(gl.TEXTURE_2D, this.rendererId);
+        // 注意：这里刻意用 texImage2D 而不是 texSubImage2D。
+        // 实测 4K 视频源上 texSubImage2D 反而慢约 5 倍（ANGLE 对视频源走的是
+        // texImage2D 的快路径），换之前请先用压测页对比。
+        gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            video
+        );
+        this.imageWidth = width;
+        this.imageHeight = height;
+        gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+
     public setTextureSize(width: number, height: number) {
         if (almostEquals(width, this.imageWidth) && almostEquals(height, this.imageHeight)) {
             return

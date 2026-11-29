@@ -1,18 +1,20 @@
+import type { Nullable } from "../type"
+
 export class Visualizer {
 
     // @ts-ignore
-    private source: AudioBufferSourceNode | null = null
-    private readonly fftBuffer: Uint8Array = new Uint8Array(0)
-    private readonly emptyBuffer: Uint8Array = new Uint8Array(0)
+    private source: Nullable<AudioBufferSourceNode> = null
+    private readonly fftBuffer: Uint8Array
+    private readonly emptyBuffer: Uint8Array
     private isAvailable: boolean = false
 
-    constructor(private analyse: AnalyserNode) {
-        analyse.smoothingTimeConstant = .3
-        analyse.minDecibels = -45
-        analyse.maxDecibels = 0
-        analyse.fftSize = 1024
+    constructor(private analyser: AnalyserNode) {
+        analyser.smoothingTimeConstant = .3
+        analyser.minDecibels = -45
+        analyser.maxDecibels = 0
+        analyser.fftSize = 1024
 
-        const bufferLength = analyse.frequencyBinCount
+        const bufferLength = analyser.frequencyBinCount
         this.fftBuffer = new Uint8Array(bufferLength)
         this.emptyBuffer = new Uint8Array(bufferLength)
     }
@@ -27,7 +29,7 @@ export class Visualizer {
     }
 
     public setSourceNode(node: AudioBufferSourceNode) {
-        node.connect(this.analyse)
+        node.connect(this.analyser)
         this.source = node
     }
 

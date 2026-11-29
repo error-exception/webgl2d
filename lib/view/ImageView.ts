@@ -4,9 +4,8 @@ import { LayoutMember } from "../layout/LayoutValue";
 import type { Canvas } from "../render/canvas/Canvas";
 import { color } from "../render/Color";
 import type { Texture } from "../render/graphic/core/Texture";
-import type { TextureRegin } from "../render/graphic/texture/TextureAtlas";
-import { TextureStore } from "../render/graphic/texture/TextureStore";
-import { DisposableScheduler } from "../render/RenderScheduler";
+import type { TextureRegion } from "../render/graphic/texture/TextureAtlas";
+import { TextureStore } from '../render/graphic/texture/TextureStore';
 import type { Nullable } from "../type";
 import { View } from "./View";
 
@@ -33,14 +32,14 @@ export class ImageView extends View {
         } else {
             this.texture = TextureStore.create(imageBitmap);
             if (this.customTexture && this.customTexture !== this.texture) {
-                DisposableScheduler.schedule(this.customTexture);
+                TextureStore.scheduleDispose(this.customTexture);
             }
             this.customTexture = this.texture;
         }
         this.invalidate(Invalidation.Draw, InvalidationSource.Self);
     }
 
-    public textureRegin: Nullable<TextureRegin> = null;
+    public textureRegin: Nullable<TextureRegion> = null;
 
     private imageRectangle: ImageRectangle = {
         x: 0,
